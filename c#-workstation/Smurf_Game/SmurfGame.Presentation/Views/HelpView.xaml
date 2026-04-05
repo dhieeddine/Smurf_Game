@@ -1,0 +1,34 @@
+<UserControl x:Class="SmurfGame.Presentation.Views.HelpView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Style="{StaticResource TitleTextStyle}" Text="Règles / Aide" />
+
+        <ScrollViewer Grid.Row="1" Margin="10,16,10,16">
+            <StackPanel>
+                <TextBlock FontWeight="SemiBold" FontSize="18" Text="But du jeu" Margin="0,0,0,6" />
+                <TextBlock TextWrapping="Wrap" Text="Guide ton Schtroumpf dans la forêt magique, collecte les items et évite les ennemis pour survivre." />
+
+                <TextBlock FontWeight="SemiBold" FontSize="18" Text="Ennemis" Margin="0,16,0,6" />
+                <TextBlock TextWrapping="Wrap" Text="Spider: bloque et inflige de gros dégâts. BzzFly: rapide et attaque légère." />
+
+                <TextBlock FontWeight="SemiBold" FontSize="18" Text="Items" Margin="0,16,0,6" />
+                <TextBlock TextWrapping="Wrap" Text="Berry: soin léger. Red Potion: soin puissant pour les Schtroumpfs. Blue Potion: soin de zone." />
+
+                <TextBlock FontWeight="SemiBold" FontSize="18" Text="Déplacement" Margin="0,16,0,6" />
+                <TextBlock TextWrapping="Wrap" Text="Utilise les commandes Haut/Bas/Gauche/Droite pour te déplacer sur la grille." />
+
+                <TextBlock FontWeight="SemiBold" FontSize="18" Text="Légende" Margin="0,16,0,6" />
+                <TextBlock TextWrapping="Wrap" Text="S: Schtroumpf, SP: Spider, BZ: BzzFly, Be: Berry, RP: Red Potion, BP: Blue Potion." />
+            </StackPanel>
+        </ScrollViewer>
+
+        <Button Grid.Row="2" Style="{StaticResource SecondaryButtonStyle}" Width="170" Content="Retour" Command="{Binding BackCommand}" HorizontalAlignment="Center" />
+    </Grid>
+</UserControl>

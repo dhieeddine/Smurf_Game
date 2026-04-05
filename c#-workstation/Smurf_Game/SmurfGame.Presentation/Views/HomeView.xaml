@@ -1,0 +1,29 @@
+<UserControl x:Class="SmurfGame.Presentation.Views.HomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="2*" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.RowSpan="3" Opacity="0.25" CornerRadius="14">
+            <Border.Background>
+                <ImageBrush ImageSource="pack://application:,,,/Assets/background/background.png"
+                            Stretch="UniformToFill" />
+            </Border.Background>
+        </Border>
+
+        <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Width="380">
+            <TextBlock Style="{StaticResource TitleTextStyle}" Text="Smurf Game" />
+            <TextBlock Style="{StaticResource SubtitleTextStyle}" Text="La forêt magique" Margin="0,4,0,28" />
+
+            <Button Style="{StaticResource PrimaryButtonStyle}" Content="Nouvelle partie" Command="{Binding NewGameCommand}" />
+            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Continuer" Command="{Binding ContinueCommand}" />
+            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Règles / Aide" Command="{Binding HelpCommand}" />
+            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Quitter" Command="{Binding QuitCommand}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

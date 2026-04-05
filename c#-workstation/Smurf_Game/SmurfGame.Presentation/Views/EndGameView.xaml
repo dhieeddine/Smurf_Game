@@ -1,0 +1,22 @@
+<UserControl x:Class="SmurfGame.Presentation.Views.EndGameView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Style="{StaticResource TitleTextStyle}" Text="{Binding ResultTitle}" />
+
+        <Border Grid.Row="1" Margin="30" Style="{StaticResource PanelBorderStyle}" Background="{StaticResource PanelAltBrush}">
+            <TextBlock TextWrapping="Wrap" FontSize="15" Text="{Binding Summary}" />
+        </Border>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center">
+            <Button Style="{StaticResource PrimaryButtonStyle}" Width="170" Content="Rejouer" Command="{Binding ReplayCommand}" />
+            <Button Style="{StaticResource SecondaryButtonStyle}" Width="220" Content="Retour menu principal" Command="{Binding BackToMenuCommand}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

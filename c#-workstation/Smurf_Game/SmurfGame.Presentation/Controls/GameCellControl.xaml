@@ -1,0 +1,21 @@
+<UserControl x:Class="SmurfGame.Presentation.Controls.GameCellControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root"
+             Width="40"
+             Height="40">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+
+    <Border Background="#11000000"
+            BorderBrush="Transparent"
+            BorderThickness="0"
+            CornerRadius="0"
+            ToolTip="{Binding ElementName=Root, Path=EntityName}">
+        <Grid>
+            <Image Source="{Binding ElementName=Root, Path=SpriteUrl}" Stretch="Uniform" Margin="0" SnapsToDevicePixels="True" RenderOptions.BitmapScalingMode="HighQuality" />
+            <Border Background="#1800AEEF" Visibility="{Binding ElementName=Root, Path=IsActive, Converter={StaticResource BoolToVisibility}}" CornerRadius="10" Margin="2" />
+        </Grid>
+    </Border>
+</UserControl>

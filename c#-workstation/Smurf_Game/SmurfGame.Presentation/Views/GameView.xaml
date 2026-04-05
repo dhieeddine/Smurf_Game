@@ -1,0 +1,133 @@
+<UserControl x:Class="SmurfGame.Presentation.Views.GameView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:SmurfGame.Presentation.Controls"
+             xmlns:conv="clr-namespace:SmurfGame.Presentation.Converters"
+             Focusable="True"
+             Loaded="OnLoaded"
+             Unloaded="OnUnloaded"
+             PreviewKeyDown="OnPreviewKeyDown">
+    <UserControl.Resources>
+        <conv:IsPlayerCellConverter x:Key="IsPlayerCellConverter" />
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="#224A3A" CornerRadius="12" Padding="10" Margin="0,0,0,10">
+            <DockPanel>
+                <TextBlock Text="Session: " FontWeight="SemiBold" />
+                <TextBlock Text="{Binding SessionStatus}" Margin="4,0,0,0" />
+                <TextBlock Text="   |   Difficulté: " Margin="16,0,0,0" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Difficulty}" Margin="4,0,0,0" />
+                <TextBlock Text="   |   Position: " Margin="16,0,0,0" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding PlayerPosition}" Margin="4,0,0,0" />
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*" />
+                <ColumnDefinition Width="2*" />
+            </Grid.ColumnDefinitions>
+
+            <Border x:Name="GameGridBorder" Grid.Column="0" Margin="0,0,10,0" Style="{StaticResource PanelBorderStyle}">
+                <Border.Background>
+                    <ImageBrush x:Name="GameBackgroundBrush"
+                                ImageSource="pack://application:,,,/Assets/background/background.png"
+                                Stretch="UniformToFill"
+                                Opacity="0.14"
+                                TileMode="Tile"
+                                Viewport="0,0,1,1"
+                                ViewportUnits="RelativeToBoundingBox">
+                        <ImageBrush.RelativeTransform>
+                            <TranslateTransform />
+                        </ImageBrush.RelativeTransform>
+                    </ImageBrush>
+                </Border.Background>
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding GridCells}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="{Binding GridRows}" Columns="{Binding GridColumns}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <controls:GameCellControl SpriteUrl="{Binding SpriteUrl}" EntityName="{Binding Name}">
+                                    <controls:GameCellControl.IsActive>
+                                        <MultiBinding Converter="{StaticResource IsPlayerCellConverter}">
+                                            <Binding Path="X" />
+                                            <Binding Path="Y" />
+                                            <Binding Path="DataContext.PlayerX" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                            <Binding Path="DataContext.PlayerY" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                        </MultiBinding>
+                                    </controls:GameCellControl.IsActive>
+                                </controls:GameCellControl>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Border>
+
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Style="{StaticResource PanelBorderStyle}" Background="{StaticResource PanelAltBrush}" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="Infos Schtroumpf" FontWeight="Bold" FontSize="18" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,8">
+                            <Border Width="56" Height="56" CornerRadius="8" Margin="0,0,8,0" Background="#2E5A48">
+                                <Image Source="{Binding SmurfPortrait}" Stretch="Uniform" />
+                            </Border>
+                            <Border Width="56" Height="56" CornerRadius="8" Background="#2E5A48">
+                                <Image Source="{Binding GrandSmurfPortrait}" Stretch="Uniform" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="{Binding PlayerName, StringFormat=Nom: {0}}" Margin="0,8,0,0" />
+                        <TextBlock Text="{Binding Specialty, StringFormat=Spécialité: {0}}" />
+                        <TextBlock Text="{Binding Difficulty, StringFormat=Difficulté: {0}}" />
+                        <controls:HealthBarControl Margin="0,8,0,0" HealthRatio="{Binding HealthRatio}" HealthText="{Binding HealthText}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="1" Style="{StaticResource PanelBorderStyle}" Background="{StaticResource PanelAltBrush}" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="Actions" FontWeight="Bold" FontSize="18" Margin="0,0,0,8" />
+                        <UniformGrid Rows="2" Columns="3">
+                            <Border />
+                            <Button Style="{StaticResource PrimaryButtonStyle}" Content="Haut" Command="{Binding MoveUpCommand}" />
+                            <Border />
+                            <Button Style="{StaticResource PrimaryButtonStyle}" Content="Gauche" Command="{Binding MoveLeftCommand}" />
+                            <Button Style="{StaticResource PrimaryButtonStyle}" Content="Bas" Command="{Binding MoveDownCommand}" />
+                            <Button Style="{StaticResource PrimaryButtonStyle}" Content="Droite" Command="{Binding MoveRightCommand}" />
+                        </UniformGrid>
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Content="Activer Blue Potion" Command="{Binding UseBluePotionCommand}" />
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Content="Pause / Menu" Command="{Binding PauseCommand}" />
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Content="Terminer la session" Command="{Binding EndSessionCommand}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="2" Style="{StaticResource PanelBorderStyle}" Background="{StaticResource PanelAltBrush}">
+                    <StackPanel>
+                        <TextBlock Text="Journal d'aventure" FontWeight="Bold" FontSize="18" Margin="0,0,0,8" />
+                        <ListBox ItemsSource="{Binding EventLogs}" Height="220" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <Border Grid.Row="2" Margin="0,10,0,0" Background="#1F3C31" CornerRadius="12" Padding="10">
+            <TextBlock Text="Légende: S=Schtroumpf, GS=Grand Schtroumpf, SP=Spider, BZ=BzzFly, O=Obstacle, Be=Berry, RP=Red Potion, BP=Blue Potion"
+                       Foreground="{StaticResource TextSecondaryBrush}" />
+        </Border>
+    </Grid>
+</UserControl>

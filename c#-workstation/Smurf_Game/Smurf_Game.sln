@@ -1,0 +1,30 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.3.11520.95 d18.3
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmurfGame.Data", "SmurfGame.Data\SmurfGame.Data.csproj", "{2BFDFDE2-93F3-773B-CE60-FF9AE5A92339}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmurfGame.Presentation", "SmurfGame.Presentation\SmurfGame.Presentation.csproj", "{28BB7C3B-14C6-867F-58DD-47582291830A}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{2BFDFDE2-93F3-773B-CE60-FF9AE5A92339}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2BFDFDE2-93F3-773B-CE60-FF9AE5A92339}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2BFDFDE2-93F3-773B-CE60-FF9AE5A92339}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2BFDFDE2-93F3-773B-CE60-FF9AE5A92339}.Release|Any CPU.Build.0 = Release|Any CPU
+		{28BB7C3B-14C6-867F-58DD-47582291830A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{28BB7C3B-14C6-867F-58DD-47582291830A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{28BB7C3B-14C6-867F-58DD-47582291830A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{28BB7C3B-14C6-867F-58DD-47582291830A}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {804309B3-0E7C-4083-AE7D-EABF01D21280}
+	EndGlobalSection
+EndGlobal
