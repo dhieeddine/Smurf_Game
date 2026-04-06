@@ -91,9 +91,9 @@ dotnet run --project SmurfGame.Presentation/SmurfGame.Presentation.csproj
 
 ```bash
 git add .
-git commit -m "Initial commit - Smurf Game"
+git commit -m "Comment"
 git branch -M main
-git remote add origin <URL_DU_REPO_GITHUB>
+git remote add origin https://github.com/dhieeddine/Smurf_Game.git
 git push -u origin main
 ```
 

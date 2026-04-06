@@ -13,9 +13,24 @@ public class GameViewModel : ViewModelBase
     private const int HorizontalMaxX = 10;
     private const int VerticalMinY = -10;
     private const int VerticalMaxY = 10;
+    private const int RequiredFlagsToWin = 2;
 
     private readonly IGameLogicService _gameLogicService;
     private readonly IAssetService _assetService;
+    private readonly Action _onEnd;
+    private readonly PlayerCharacterType _selectedCharacter;
+    private readonly int _initialSpiderCount;
+    private readonly int _initialBzzFlyCount;
+    private readonly int _initialBerryCount;
+    private readonly int _initialPotionCountPerType;
+    private readonly int _itemMovementStepsPerTick;
+    private readonly int _bugMovementStepsPerTick;
+    private readonly int _potionTimerIntervalMs;
+    private readonly int _forestTimerIntervalMs;
+    private readonly double _spawnRedPotionChance;
+    private readonly double _spawnBluePotionChance;
+    private readonly double _spawnSpiderChance;
+    private readonly double _spawnBzzFlyChance;
 
     private int _playerX;
     private int _playerY;
@@ -31,18 +46,30 @@ public class GameViewModel : ViewModelBase
     private int _gridMaxX;
     private int _gridMinY;
     private int _gridMaxY;
+    private bool _isSessionFinished;
+    private int _terrainIndex = 1;
+    private int _completedPathCount;
+    private string _gameBackground = string.Empty;
 
     public ObservableCollection<GameGridCell> GridCells { get; } = [];
 
     public ObservableCollection<string> EventLogs { get; } = [];
 
+    public string GameBackground
+    {
+        get => _gameBackground;
+        private set => SetProperty(ref _gameBackground, value);
+    }
+
     public int GridRows => (_gridMaxY - _gridMinY) + 1;
 
     public int GridColumns => (_gridMaxX - _gridMinX) + 1;
 
-    public string SmurfPortrait => _assetService.Resolve("smurf");
+    public string SmurfPortrait => _selectedCharacter == PlayerCharacterType.BigSmurf
+        ? _assetService.Resolve("bigSmurfFront")
+        : _assetService.Resolve("smurf");
 
-    public string GrandSmurfPortrait => _assetService.Resolve("grandSmurf");
+    public string GrandSmurfPortrait => _assetService.Resolve("grandSmurfFront");
 
     public string PlayerName => "Schtroumpf Aventurier";
 
@@ -128,10 +155,40 @@ public class GameViewModel : ViewModelBase
 
     public RelayCommand EndSessionCommand { get; }
 
-    public GameViewModel(IGameLogicService gameLogicService, Action onPause, Action onEnd)
+    public GameViewModel(IGameLogicService gameLogicService, Action onPause, Action onEnd, PlayerCharacterType selectedCharacter, DifficultyLevel selectedDifficulty)
     {
         _gameLogicService = gameLogicService;
         _assetService = new AssetService();
+        _onEnd = onEnd;
+        _selectedCharacter = selectedCharacter;
+        _difficulty = selectedDifficulty.ToString();
+
+        var settings = GetDifficultySettings(selectedDifficulty);
+        _initialSpiderCount = settings.InitialSpiderCount;
+        _initialBzzFlyCount = settings.InitialBzzFlyCount;
+        _initialBerryCount = settings.InitialBerryCount;
+        _initialPotionCountPerType = settings.InitialPotionCountPerType;
+        _itemMovementStepsPerTick = settings.ItemMovementStepsPerTick;
+        _bugMovementStepsPerTick = settings.BugMovementStepsPerTick;
+        _potionTimerIntervalMs = settings.PotionTimerIntervalMs;
+        _forestTimerIntervalMs = settings.ForestTimerIntervalMs;
+        _spawnRedPotionChance = settings.SpawnRedPotionChance;
+        _spawnBluePotionChance = settings.SpawnBluePotionChance;
+        _spawnSpiderChance = settings.SpawnSpiderChance;
+        _spawnBzzFlyChance = settings.SpawnBzzFlyChance;
+
+        GameBackground = _assetService.Resolve("background");
+
+        if (_selectedCharacter == PlayerCharacterType.BigSmurf)
+        {
+            PlayerMaxHealth = 100;
+            PlayerHealth = 100;
+        }
+        else
+        {
+            PlayerMaxHealth = 70;
+            PlayerHealth = 70;
+        }
 
         MoveUpCommand = new RelayCommand(() => Move(0, -1));
         MoveDownCommand = new RelayCommand(() => Move(0, 1));
@@ -147,16 +204,30 @@ public class GameViewModel : ViewModelBase
 
         _potionMovementTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(550)
+            Interval = TimeSpan.FromMilliseconds(_potionTimerIntervalMs)
         };
-        _potionMovementTimer.Tick += (_, _) => MoveItemsVertically();
+        _potionMovementTimer.Tick += (_, _) =>
+        {
+            for (var i = 0; i < _itemMovementStepsPerTick; i++)
+            {
+                MoveItemsVertically();
+            }
+            SpawnMorePotions();
+        };
         _potionMovementTimer.Start();
 
         _forestRunTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(700)
+            Interval = TimeSpan.FromMilliseconds(_forestTimerIntervalMs)
         };
-        _forestRunTimer.Tick += (_, _) => AdvanceForestRunner();
+        _forestRunTimer.Tick += (_, _) =>
+        {
+            for (var i = 0; i < _bugMovementStepsPerTick; i++)
+            {
+                AdvanceForestRunner();
+            }
+            SpawnMoreBugs();
+        };
         _forestRunTimer.Start();
     }
 
@@ -211,41 +282,63 @@ public class GameViewModel : ViewModelBase
     {
         _bugDirections.Clear();
 
-        var smurfCell = PlaceRandomEntity(CellEntityType.Smurf, "Schtroumpf", _assetService.Resolve("smurfFront"));
+        var smurfCell = PlaceRandomEntity(CellEntityType.Smurf, "Schtroumpf", ResolvePlayerSprite(0, 1));
         if (smurfCell is not null)
         {
             PlayerX = smurfCell.X;
             PlayerY = smurfCell.Y;
         }
 
-        PlaceRandomEntity(CellEntityType.GrandSmurf, "Grand Schtroumpf", _assetService.Resolve("grandSmurf"));
-
-        var spiderCell = PlaceRandomEntity(CellEntityType.Spider, "Spider", _assetService.Resolve("spider"));
-        if (spiderCell is not null)
+        for (var i = 0; i < _initialSpiderCount; i++)
         {
-            _bugDirections[GetBugKey(spiderCell.X, spiderCell.Y, CellEntityType.Spider)] = _rng.Next(2) == 0 ? -1 : 1;
+            var spiderCell = PlaceRandomEntity(CellEntityType.Spider, "Spider", _assetService.Resolve("spider"));
+            if (spiderCell is not null)
+            {
+                _bugDirections[GetBugKey(spiderCell.X, spiderCell.Y, CellEntityType.Spider)] = _rng.Next(2) == 0 ? -1 : 1;
+            }
         }
 
-        var bzzFlyCell = PlaceRandomEntity(CellEntityType.BzzFly, "BzzFly", _assetService.Resolve("bzzfly"));
-        if (bzzFlyCell is not null)
+        for (var i = 0; i < _initialBzzFlyCount; i++)
         {
-            _bugDirections[GetBugKey(bzzFlyCell.X, bzzFlyCell.Y, CellEntityType.BzzFly)] = _rng.Next(2) == 0 ? -1 : 1;
+            var bzzFlyCell = PlaceRandomEntity(CellEntityType.BzzFly, "BzzFly", _assetService.Resolve("bzzfly"));
+            if (bzzFlyCell is not null)
+            {
+                _bugDirections[GetBugKey(bzzFlyCell.X, bzzFlyCell.Y, CellEntityType.BzzFly)] = _rng.Next(2) == 0 ? -1 : 1;
+            }
         }
 
         PlaceRandomEntity(CellEntityType.Obstacle, "Rocher", _assetService.Resolve("obstacle"));
         PlaceRandomEntity(CellEntityType.Obstacle, "Rocher", _assetService.Resolve("obstacle"));
         PlaceRandomEntity(CellEntityType.Obstacle, "Rocher", _assetService.Resolve("obstacle"));
-        PlaceRandomEntity(CellEntityType.Berry, "Berry", _assetService.Resolve("berry"));
-        PlaceRandomEntity(CellEntityType.RedPotion, "Red Potion", _assetService.Resolve("redPotion"));
-        PlaceRandomEntity(CellEntityType.BluePotion, "Blue Potion", _assetService.Resolve("bluePotion"));
+        for (var i = 0; i < _initialBerryCount; i++)
+        {
+            PlaceRandomEntity(CellEntityType.Berry, "Berry", _assetService.Resolve("berry"));
+        }
+
+        for (var i = 0; i < _initialPotionCountPerType; i++)
+        {
+            PlaceRandomEntity(CellEntityType.RedPotion, "Red Potion", _assetService.Resolve("redPotion"));
+            PlaceRandomEntity(CellEntityType.BluePotion, "Blue Potion", _assetService.Resolve("bluePotion"));
+        }
+
+        PlaceFlag();
     }
 
     private void Move(int dx, int dy)
     {
+        if (_isSessionFinished)
+        {
+            return;
+        }
+
         var nextX = PlayerX + dx;
         var nextY = PlayerY + dy;
 
-        EnsureCellExists(nextX, nextY);
+        if (nextX < HorizontalMinX || nextX > HorizontalMaxX || nextY < VerticalMinY || nextY > VerticalMaxY)
+        {
+            AddLog("Limite du terrain atteinte.");
+            return;
+        }
 
         var destinationCell = GridCells.FirstOrDefault(c => c.X == nextX && c.Y == nextY);
         if (destinationCell is null)
@@ -267,8 +360,7 @@ public class GameViewModel : ViewModelBase
         PlayerX = nextX;
         PlayerY = nextY;
 
-        var directionSprite = ResolveSmurfDirectionSprite(dx, dy);
-        SetCellEntity(PlayerX, PlayerY, CellEntityType.Smurf, "Schtroumpf", _assetService.Resolve(directionSprite));
+        SetCellEntity(PlayerX, PlayerY, CellEntityType.Smurf, "Schtroumpf", ResolvePlayerSprite(dx, dy));
 
         AddLog($"Déplacement du Schtroumpf vers {PlayerPosition}");
         CheckPickup(encounteredType);
@@ -292,9 +384,14 @@ public class GameViewModel : ViewModelBase
             case CellEntityType.GrandSmurf:
                 AddLog("Grand Schtroumpf: 'Continue, petit Schtroumpf !'");
                 break;
+            case CellEntityType.Flag:
+                AddLog("Drapeau atteint !");
+                HandleFlagReached();
+                break;
             case CellEntityType.Berry:
                 PlayerHealth = Math.Min(PlayerMaxHealth, PlayerHealth + 10);
                 AddLog("Le Schtroumpf a ramassé une baie (+10 PV)");
+                PlaceRandomEntity(CellEntityType.Berry, "Berry", _assetService.Resolve("berry"));
                 break;
             case CellEntityType.RedPotion:
                 PlayerHealth = Math.Min(PlayerMaxHealth, PlayerHealth + 25);
@@ -320,7 +417,109 @@ public class GameViewModel : ViewModelBase
         {
             SessionStatus = "Défaite";
             AddLog("Le Schtroumpf est à 0 PV.");
+            TriggerGameOver();
         }
+    }
+
+    private void TriggerGameOver()
+    {
+        if (_isSessionFinished)
+        {
+            return;
+        }
+
+        _isSessionFinished = true;
+        _potionMovementTimer.Stop();
+        _forestRunTimer.Stop();
+        _onEnd();
+    }
+
+    private void MoveToNextTerrain()
+    {
+        _terrainIndex++;
+        BuildGrid(HorizontalMinX, HorizontalMaxX, VerticalMinY, VerticalMaxY);
+        _bugDirections.Clear();
+
+        PlayerX = 0;
+        PlayerY = 3;
+
+        SetCellEntity(PlayerX, PlayerY, CellEntityType.Smurf, "Schtroumpf", ResolvePlayerSprite(0, -1));
+
+        for (var i = 0; i < _initialSpiderCount; i++)
+        {
+            var spiderCell = PlaceRandomEntity(CellEntityType.Spider, "Spider", _assetService.Resolve("spider"));
+            if (spiderCell is not null)
+            {
+                _bugDirections[GetBugKey(spiderCell.X, spiderCell.Y, CellEntityType.Spider)] = _rng.Next(2) == 0 ? -1 : 1;
+            }
+        }
+
+        for (var i = 0; i < _initialBzzFlyCount; i++)
+        {
+            var bzzFlyCell = PlaceRandomEntity(CellEntityType.BzzFly, "BzzFly", _assetService.Resolve("bzzfly"));
+            if (bzzFlyCell is not null)
+            {
+                _bugDirections[GetBugKey(bzzFlyCell.X, bzzFlyCell.Y, CellEntityType.BzzFly)] = _rng.Next(2) == 0 ? -1 : 1;
+            }
+        }
+
+        PlaceRandomEntity(CellEntityType.Obstacle, "Rocher", _assetService.Resolve("obstacle"));
+        PlaceRandomEntity(CellEntityType.Obstacle, "Rocher", _assetService.Resolve("obstacle"));
+        PlaceRandomEntity(CellEntityType.Obstacle, "Rocher", _assetService.Resolve("obstacle"));
+
+        for (var i = 0; i < _initialBerryCount; i++)
+        {
+            PlaceRandomEntity(CellEntityType.Berry, "Berry", _assetService.Resolve("berry"));
+        }
+
+        for (var i = 0; i < _initialPotionCountPerType; i++)
+        {
+            PlaceRandomEntity(CellEntityType.RedPotion, "Red Potion", _assetService.Resolve("redPotion"));
+            PlaceRandomEntity(CellEntityType.BluePotion, "Blue Potion", _assetService.Resolve("bluePotion"));
+        }
+
+        PlaceFlag();
+
+        GameBackground = _terrainIndex >= 2 ? _assetService.Resolve("background2") : _assetService.Resolve("background");
+        AddLog($"Nouveau terrain atteint: niveau {_terrainIndex}.");
+    }
+
+    private void HandleFlagReached()
+    {
+        _completedPathCount++;
+
+        if (_completedPathCount >= RequiredFlagsToWin)
+        {
+            TriggerVictory();
+            return;
+        }
+
+        MoveToNextTerrain();
+    }
+
+    private void TriggerVictory()
+    {
+        _isSessionFinished = true;
+        SessionStatus = "Victoire";
+
+        _potionMovementTimer.Stop();
+        _forestRunTimer.Stop();
+        _bugDirections.Clear();
+
+        BuildGrid(HorizontalMinX, HorizontalMaxX, VerticalMinY, VerticalMaxY);
+        GameBackground = _assetService.Resolve("menuBack2");
+
+        PlayerX = 0;
+        PlayerY = 0;
+        SetCellEntity(PlayerX, PlayerY, CellEntityType.Smurf, "Schtroumpf", ResolvePlayerSprite(0, 1));
+
+        AddLog("Victoire: le Schtroumpf est arrivé dans la nouvelle ville.");
+        System.Windows.MessageBox.Show("Bravo ! Vous avez gagné le jeu !", "Victoire", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+    }
+
+    private void PlaceFlag()
+    {
+        PlaceRandomEntity(CellEntityType.Flag, "Drapeau", _assetService.Resolve("flag"));
     }
 
     private void UseBluePotion()
@@ -422,51 +621,84 @@ public class GameViewModel : ViewModelBase
 
     private void MoveItemsVertically()
     {
-        MoveItemVertically(CellEntityType.Berry, "Berry", "berry");
-        MoveItemVertically(CellEntityType.RedPotion, "Red Potion", "redPotion");
-        MoveItemVertically(CellEntityType.BluePotion, "Blue Potion", "bluePotion");
+        MoveItemsOfTypeVertically(CellEntityType.RedPotion, "Red Potion", "redPotion");
+        MoveItemsOfTypeVertically(CellEntityType.BluePotion, "Blue Potion", "bluePotion");
     }
 
-    private void MoveItemVertically(CellEntityType itemType, string displayName, string assetKey)
+    private void MoveItemsOfTypeVertically(CellEntityType itemType, string displayName, string assetKey)
     {
-        var itemCell = GridCells.FirstOrDefault(c => c.EntityType == itemType);
-        if (itemCell is null)
-        {
-            return;
-        }
+        var items = GridCells
+            .Where(c => c.EntityType == itemType)
+            .Select(c => (c.X, c.Y))
+            .ToList();
 
-        var nextY = itemCell.Y + 1;
-        if (nextY > VerticalMaxY)
+        foreach (var (x, y) in items)
         {
+            var itemCell = GridCells.FirstOrDefault(c => c.X == x && c.Y == y && c.EntityType == itemType);
+            if (itemCell is null)
+            {
+                continue;
+            }
+
+            var nextY = itemCell.Y + 1;
+            if (nextY > VerticalMaxY)
+            {
+                itemCell.EntityType = CellEntityType.None;
+                itemCell.Name = string.Empty;
+                itemCell.SpriteUrl = string.Empty;
+                continue;
+            }
+
+            if (itemCell.X == PlayerX && nextY == PlayerY)
+            {
+                itemCell.EntityType = CellEntityType.None;
+                itemCell.Name = string.Empty;
+                itemCell.SpriteUrl = string.Empty;
+                ApplyEncounterEffect(itemType);
+                continue;
+            }
+
+            var nextCell = GridCells.FirstOrDefault(c => c.X == itemCell.X && c.Y == nextY);
+
+            if (nextCell is null || IsBlockingForMovingEntity(nextCell.EntityType))
+            {
+                continue;
+            }
+
             itemCell.EntityType = CellEntityType.None;
             itemCell.Name = string.Empty;
             itemCell.SpriteUrl = string.Empty;
-            return;
-        }
 
-        if (itemCell.X == PlayerX && nextY == PlayerY)
+            nextCell.EntityType = itemType;
+            nextCell.Name = displayName;
+            nextCell.SpriteUrl = _assetService.Resolve(assetKey);
+        }
+    }
+
+    private void SpawnMorePotions()
+    {
+        if (_rng.NextDouble() < _spawnRedPotionChance)
         {
-            itemCell.EntityType = CellEntityType.None;
-            itemCell.Name = string.Empty;
-            itemCell.SpriteUrl = string.Empty;
-            ApplyEncounterEffect(itemType);
-            return;
+            SpawnItemAtTop(CellEntityType.RedPotion, "Red Potion", "redPotion");
         }
 
-        var nextCell = GridCells.FirstOrDefault(c => c.X == itemCell.X && c.Y == nextY);
-
-        if (nextCell is null || nextCell.EntityType != CellEntityType.None)
+        if (_rng.NextDouble() < _spawnBluePotionChance)
         {
-            return;
+            SpawnItemAtTop(CellEntityType.BluePotion, "Blue Potion", "bluePotion");
+        }
+    }
+
+    private void SpawnMoreBugs()
+    {
+        if (_rng.NextDouble() < _spawnSpiderChance)
+        {
+            SpawnBugAtRandomPosition(CellEntityType.Spider);
         }
 
-        itemCell.EntityType = CellEntityType.None;
-        itemCell.Name = string.Empty;
-        itemCell.SpriteUrl = string.Empty;
-
-        nextCell.EntityType = itemType;
-        nextCell.Name = displayName;
-        nextCell.SpriteUrl = _assetService.Resolve(assetKey);
+        if (_rng.NextDouble() < _spawnBzzFlyChance)
+        {
+            SpawnBugAtRandomPosition(CellEntityType.BzzFly);
+        }
     }
 
     private void SpawnItemAtTop(CellEntityType itemType, string displayName, string assetKey)
@@ -541,7 +773,7 @@ public class GameViewModel : ViewModelBase
                 continue;
             }
 
-            if (nextCell.EntityType != CellEntityType.None)
+            if (IsBlockingForMovingEntity(nextCell.EntityType))
             {
                 _bugDirections[oldKey] = -direction;
                 continue;
@@ -600,7 +832,7 @@ public class GameViewModel : ViewModelBase
             }
 
             var nextCell = GridCells.FirstOrDefault(c => c.X == x && c.Y == nextY);
-            if (nextCell is null || nextCell.EntityType != CellEntityType.None)
+            if (nextCell is null || IsBlockingForMovingEntity(nextCell.EntityType))
             {
                 continue;
             }
@@ -742,6 +974,40 @@ public class GameViewModel : ViewModelBase
         return $"{x}:{y}:{type}";
     }
 
+    private static bool IsBlockingForMovingEntity(CellEntityType entityType)
+    {
+        return entityType switch
+        {
+            CellEntityType.None => false,
+            CellEntityType.Berry => false,
+            CellEntityType.Flag => false,
+            _ => true
+        };
+    }
+
+    private string ResolvePlayerSprite(int dx, int dy)
+    {
+        if (_selectedCharacter == PlayerCharacterType.BigSmurf)
+        {
+            return _assetService.Resolve("bigSmurfFront");
+        }
+
+        return _assetService.Resolve(ResolveSmurfDirectionSprite(dx, dy));
+    }
+
+    private string ResolveGrandSmurfSprite()
+    {
+        var directionKey = _rng.Next(4) switch
+        {
+            0 => "grandSmurfBack",
+            1 => "grandSmurfLeft",
+            2 => "grandSmurfRight",
+            _ => "grandSmurfFront"
+        };
+
+        return _assetService.Resolve(directionKey);
+    }
+
     private static string ResolveSmurfDirectionSprite(int dx, int dy)
     {
         if (dy < 0)
@@ -766,4 +1032,64 @@ public class GameViewModel : ViewModelBase
 
         return "smurfFront";
     }
+
+    private static DifficultySettings GetDifficultySettings(DifficultyLevel difficulty)
+    {
+        return difficulty switch
+        {
+            DifficultyLevel.Hard => new DifficultySettings(
+                InitialSpiderCount: 3,
+                InitialBzzFlyCount: 3,
+                InitialBerryCount: 4,
+                InitialPotionCountPerType: 3,
+                ItemMovementStepsPerTick: 2,
+                BugMovementStepsPerTick: 2,
+                PotionTimerIntervalMs: 450,
+                ForestTimerIntervalMs: 450,
+                SpawnRedPotionChance: 0.45,
+                SpawnBluePotionChance: 0.40,
+                SpawnSpiderChance: 0.70,
+                SpawnBzzFlyChance: 0.65),
+            DifficultyLevel.Normal => new DifficultySettings(
+                InitialSpiderCount: 2,
+                InitialBzzFlyCount: 2,
+                InitialBerryCount: 3,
+                InitialPotionCountPerType: 2,
+                ItemMovementStepsPerTick: 1,
+                BugMovementStepsPerTick: 1,
+                PotionTimerIntervalMs: 500,
+                ForestTimerIntervalMs: 550,
+                SpawnRedPotionChance: 0.35,
+                SpawnBluePotionChance: 0.30,
+                SpawnSpiderChance: 0.55,
+                SpawnBzzFlyChance: 0.50),
+            _ => new DifficultySettings(
+                InitialSpiderCount: 1,
+                InitialBzzFlyCount: 1,
+                InitialBerryCount: 3,
+                InitialPotionCountPerType: 1,
+                ItemMovementStepsPerTick: 1,
+                BugMovementStepsPerTick: 1,
+                PotionTimerIntervalMs: 550,
+                ForestTimerIntervalMs: 700,
+                SpawnRedPotionChance: 0.25,
+                SpawnBluePotionChance: 0.20,
+                SpawnSpiderChance: 0.40,
+                SpawnBzzFlyChance: 0.35)
+        };
+    }
+
+    private readonly record struct DifficultySettings(
+        int InitialSpiderCount,
+        int InitialBzzFlyCount,
+        int InitialBerryCount,
+        int InitialPotionCountPerType,
+        int ItemMovementStepsPerTick,
+        int BugMovementStepsPerTick,
+        int PotionTimerIntervalMs,
+        int ForestTimerIntervalMs,
+        double SpawnRedPotionChance,
+        double SpawnBluePotionChance,
+        double SpawnSpiderChance,
+        double SpawnBzzFlyChance);
 }

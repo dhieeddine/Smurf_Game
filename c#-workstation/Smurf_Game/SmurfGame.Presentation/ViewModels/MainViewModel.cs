@@ -1,5 +1,6 @@
 using SmurfGame.Data.Entities;
 using SmurfGame.Data.Services;
+using SmurfGame.Presentation.Models;
 
 namespace SmurfGame.Presentation.ViewModels;
 
@@ -34,7 +35,12 @@ public class MainViewModel : ViewModelBase
 
     private GameViewModel BuildGameViewModel()
     {
-        return new GameViewModel(_gameLogicService, BackToHome, FinishSession);
+        return new GameViewModel(_gameLogicService, BackToHome, FinishSession, PlayerCharacterType.NormalSmurf, DifficultyLevel.Easy);
+    }
+
+    private GameViewModel BuildGameViewModel(PlayerCharacterType playerCharacter, DifficultyLevel difficulty)
+    {
+        return new GameViewModel(_gameLogicService, BackToHome, FinishSession, playerCharacter, difficulty);
     }
 
     private void OpenSetup() => CurrentViewModel = _setup;
@@ -45,10 +51,10 @@ public class MainViewModel : ViewModelBase
 
     private static void ExitGame() => System.Windows.Application.Current.Shutdown();
 
-    private void StartGame(DifficultyLevel difficulty, SmurfSpecialty specialty)
+    private void StartGame(DifficultyLevel difficulty, PlayerCharacterType playerCharacter)
     {
-        _game = BuildGameViewModel();
-        _ = _game.ConfigureAsync(difficulty, specialty);
+        _game = BuildGameViewModel(playerCharacter, difficulty);
+        _ = _game.ConfigureAsync(difficulty, SmurfSpecialty.Explorer);
         CurrentViewModel = _game;
     }
 

@@ -1,15 +1,61 @@
 using SmurfGame.Data.Entities;
+using SmurfGame.Presentation.Models;
+using SmurfGame.Presentation.Services;
 
 namespace SmurfGame.Presentation.ViewModels;
 
 public class SetupViewModel : ViewModelBase
 {
     private DifficultyLevel _selectedDifficulty = DifficultyLevel.Easy;
-    private SmurfSpecialty _selectedSpecialty = SmurfSpecialty.Healer;
+    private PlayerCharacterType _selectedCharacter = PlayerCharacterType.NormalSmurf;
+    private readonly IAssetService _assetService = new AssetService();
 
     public IEnumerable<DifficultyLevel> Difficulties { get; } = Enum.GetValues<DifficultyLevel>();
 
-    public IEnumerable<SmurfSpecialty> Specialties { get; } = Enum.GetValues<SmurfSpecialty>();
+    public PlayerCharacterType SelectedCharacter
+    {
+        get => _selectedCharacter;
+        set
+        {
+            if (SetProperty(ref _selectedCharacter, value))
+            {
+                RaisePropertyChanged(nameof(IsNormalSmurfSelected));
+                RaisePropertyChanged(nameof(IsBigSmurfSelected));
+            }
+        }
+    }
+
+    public bool IsNormalSmurfSelected
+    {
+        get => SelectedCharacter == PlayerCharacterType.NormalSmurf;
+        set
+        {
+            if (value)
+            {
+                SelectedCharacter = PlayerCharacterType.NormalSmurf;
+            }
+        }
+    }
+
+    public bool IsBigSmurfSelected
+    {
+        get => SelectedCharacter == PlayerCharacterType.BigSmurf;
+        set
+        {
+            if (value)
+            {
+                SelectedCharacter = PlayerCharacterType.BigSmurf;
+            }
+        }
+    }
+
+    public int NormalSmurfHealth => 70;
+
+    public int BigSmurfHealth => 100;
+
+    public string NormalSmurfImage => _assetService.Resolve("smurfFront");
+
+    public string BigSmurfImage => _assetService.Resolve("bigSmurfFront");
 
     public DifficultyLevel SelectedDifficulty
     {
@@ -17,19 +63,19 @@ public class SetupViewModel : ViewModelBase
         set => SetProperty(ref _selectedDifficulty, value);
     }
 
-    public SmurfSpecialty SelectedSpecialty
-    {
-        get => _selectedSpecialty;
-        set => SetProperty(ref _selectedSpecialty, value);
-    }
-
     public RelayCommand StartCommand { get; }
 
     public RelayCommand BackCommand { get; }
 
-    public SetupViewModel(Action<DifficultyLevel, SmurfSpecialty> onStart, Action onBack)
+    public RelayCommand SelectNormalSmurfCommand { get; }
+
+    public RelayCommand SelectBigSmurfCommand { get; }
+
+    public SetupViewModel(Action<DifficultyLevel, PlayerCharacterType> onStart, Action onBack)
     {
-        StartCommand = new RelayCommand(() => onStart(SelectedDifficulty, SelectedSpecialty));
+        StartCommand = new RelayCommand(() => onStart(SelectedDifficulty, SelectedCharacter));
         BackCommand = new RelayCommand(onBack);
+        SelectNormalSmurfCommand = new RelayCommand(() => SelectedCharacter = PlayerCharacterType.NormalSmurf);
+        SelectBigSmurfCommand = new RelayCommand(() => SelectedCharacter = PlayerCharacterType.BigSmurf);
     }
 }

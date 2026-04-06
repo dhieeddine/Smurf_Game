@@ -2,18 +2,27 @@ namespace SmurfGame.Presentation.Services;
 
 public class AssetService : IAssetService
 {
-    private const string Fallback = "pack://application:,,,/Assets/smurf/front.png";
+    private const string Fallback = "pack://application:,,,/Assets/smurf/smurf/front.png";
 
     private readonly Dictionary<string, string> _assets = new(StringComparer.OrdinalIgnoreCase)
     {
         ["background"] = "pack://application:,,,/Assets/background/background.png",
-        ["backgroundHome"] = "pack://application:,,,/Assets/background/background.png",
-        ["smurf"] = "pack://application:,,,/Assets/smurf/front.png",
-        ["smurfFront"] = "pack://application:,,,/Assets/smurf/front.png",
-        ["smurfBack"] = "pack://application:,,,/Assets/smurf/back.png",
-        ["smurfLeft"] = "pack://application:,,,/Assets/smurf/left.png",
-        ["smurfRight"] = "pack://application:,,,/Assets/smurf/right.png",
-        ["grandSmurf"] = "pack://application:,,,/Assets/smurf/back.png",
+        ["background2"] = "pack://application:,,,/Assets/background/background2.png",
+        ["backgroundHome"] = "pack://application:,,,/Assets/background/menu_back.png",
+        ["menuBack2"] = "pack://application:,,,/Assets/background/menu_back2.png",
+        ["menueBack2"] = "pack://application:,,,/Assets/background/menue_back2.png",
+        ["smurf"] = "pack://application:,,,/Assets/smurf/smurf/front.png",
+        ["smurfFront"] = "pack://application:,,,/Assets/smurf/smurf/front.png",
+        ["bigSmurfFront"] = "pack://application:,,,/Assets/smurf/big_smurf/front.png",
+        ["smurfBack"] = "pack://application:,,,/Assets/smurf/smurf/back.png",
+        ["smurfLeft"] = "pack://application:,,,/Assets/smurf/smurf/left.png",
+        ["smurfRight"] = "pack://application:,,,/Assets/smurf/smurf/right.png",
+        ["grandSmurf"] = "pack://application:,,,/Assets/smurf/big_smurf/front.png",
+        ["grandSmurfFront"] = "pack://application:,,,/Assets/smurf/big_smurf/front.png",
+        ["grandSmurfBack"] = "pack://application:,,,/Assets/smurf/big_smurf/back.png",
+        ["grandSmurfLeft"] = "pack://application:,,,/Assets/smurf/big_smurf/left.png",
+        ["grandSmurfRight"] = "pack://application:,,,/Assets/smurf/big_smurf/right.png",
+        ["flag"] = "pack://application:,,,/Assets/drapot/drapot.png",
         ["spider"] = "pack://application:,,,/Assets/eneme/spider.png",
         ["bzzfly"] = "pack://application:,,,/Assets/eneme/buzzfly.png",
         ["obstacle"] = "pack://application:,,,/Assets/obstacles/obstacle.png",

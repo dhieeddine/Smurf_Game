@@ -16,6 +16,7 @@ obj/
 # VS Code
 .vscode/
 
+
 # NuGet
 *.nupkg
 *.snupkg
@@ -26,6 +27,8 @@ packages/
 
 # Test results
 TestResults/
+Data-Presentation-Relation
+*.pdf
 
 # OS files
 .DS_Store

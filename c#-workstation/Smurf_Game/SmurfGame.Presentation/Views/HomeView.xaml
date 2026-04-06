@@ -11,7 +11,7 @@
 
         <Border Grid.RowSpan="3" Opacity="0.25" CornerRadius="14">
             <Border.Background>
-                <ImageBrush ImageSource="pack://application:,,,/Assets/background/background.png"
+                <ImageBrush ImageSource="pack://application:,,,/Assets/background/menu_back.png"
                             Stretch="UniformToFill" />
             </Border.Background>
         </Border>

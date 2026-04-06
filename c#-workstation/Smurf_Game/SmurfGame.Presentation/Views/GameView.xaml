@@ -1,4 +1,4 @@
-<UserControl x:Class="SmurfGame.Presentation.Views.GameView"
+﻿<UserControl x:Class="SmurfGame.Presentation.Views.GameView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:SmurfGame.Presentation.Controls"
@@ -22,7 +22,7 @@
             <DockPanel>
                 <TextBlock Text="Session: " FontWeight="SemiBold" />
                 <TextBlock Text="{Binding SessionStatus}" Margin="4,0,0,0" />
-                <TextBlock Text="   |   Difficulté: " Margin="16,0,0,0" FontWeight="SemiBold" />
+                <TextBlock Text="   |   DifficultÃ©: " Margin="16,0,0,0" FontWeight="SemiBold" />
                 <TextBlock Text="{Binding Difficulty}" Margin="4,0,0,0" />
                 <TextBlock Text="   |   Position: " Margin="16,0,0,0" FontWeight="SemiBold" />
                 <TextBlock Text="{Binding PlayerPosition}" Margin="4,0,0,0" />
@@ -38,7 +38,7 @@
             <Border x:Name="GameGridBorder" Grid.Column="0" Margin="0,0,10,0" Style="{StaticResource PanelBorderStyle}">
                 <Border.Background>
                     <ImageBrush x:Name="GameBackgroundBrush"
-                                ImageSource="pack://application:,,,/Assets/background/background.png"
+                                ImageSource="{Binding GameBackground}"
                                 Stretch="UniformToFill"
                                 Opacity="0.14"
                                 TileMode="Tile"
@@ -49,7 +49,7 @@
                         </ImageBrush.RelativeTransform>
                     </ImageBrush>
                 </Border.Background>
-                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                <Viewbox Stretch="Fill">
                     <ItemsControl ItemsSource="{Binding GridCells}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -71,7 +71,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                </ScrollViewer>
+                </Viewbox>
             </Border>
 
             <Grid Grid.Column="1">
@@ -93,8 +93,8 @@
                             </Border>
                         </StackPanel>
                         <TextBlock Text="{Binding PlayerName, StringFormat=Nom: {0}}" Margin="0,8,0,0" />
-                        <TextBlock Text="{Binding Specialty, StringFormat=Spécialité: {0}}" />
-                        <TextBlock Text="{Binding Difficulty, StringFormat=Difficulté: {0}}" />
+                        <TextBlock Text="{Binding Specialty, StringFormat=SpÃ©cialitÃ©: {0}}" />
+                        <TextBlock Text="{Binding Difficulty, StringFormat=DifficultÃ©: {0}}" />
                         <controls:HealthBarControl Margin="0,8,0,0" HealthRatio="{Binding HealthRatio}" HealthText="{Binding HealthText}" />
                     </StackPanel>
                 </Border>
@@ -126,8 +126,10 @@
         </Grid>
 
         <Border Grid.Row="2" Margin="0,10,0,0" Background="#1F3C31" CornerRadius="12" Padding="10">
-            <TextBlock Text="Légende: S=Schtroumpf, GS=Grand Schtroumpf, SP=Spider, BZ=BzzFly, O=Obstacle, Be=Berry, RP=Red Potion, BP=Blue Potion"
+            <TextBlock Text="Legende: S=Schtroumpf, GS=Grand Schtroumpf, F=Drapeau, SP=Spider, BZ=BzzFly, O=Obstacle, Be=Berry, RP=Red Potion, BP=Blue Potion"
                        Foreground="{StaticResource TextSecondaryBrush}" />
         </Border>
     </Grid>
 </UserControl>
+
+
