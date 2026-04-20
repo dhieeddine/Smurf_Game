@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.venv-gpu/
+venv-gpu/
+.env
+*.log
+generatedataset.ipynb
+interraction.py
